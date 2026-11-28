@@ -44,7 +44,7 @@ struct AppUpdateView: View {
                         if updates.installTarget != nil {
                             HStack(spacing: 12) {
                                 Button("Cập nhật ngay") { Task { await updates.install(release) } }
-                                    .buttonStyle(.borderedProminent).disabled(updates.isWorking || busy)
+                                    .glassButton(prominent: true).disabled(updates.isWorking || busy)
                                 if case .installing = updates.state {
                                     ProgressView().controlSize(.small)
                                     Text("Đang tải và kiểm tra bản mới…").foregroundStyle(.secondary)

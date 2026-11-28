@@ -10,7 +10,7 @@ Optional update check (off by default) reads public release metadata from GitHub
 
 ## Download
 
-[Download Universal DMG — v0.4.2](https://github.com/vuluu2k/clean-mac/releases/download/v0.4.2/clean-mac-0.4.2-universal.dmg) · [SHA256SUMS](https://github.com/vuluu2k/clean-mac/releases/download/v0.4.2/SHA256SUMS)
+[Download Universal DMG — v0.5.0](https://github.com/vuluu2k/clean-mac/releases/download/v0.5.0/clean-mac-0.5.0-universal.dmg) · [SHA256SUMS](https://github.com/vuluu2k/clean-mac/releases/download/v0.5.0/SHA256SUMS)
 
 The app includes Apple silicon and Intel code for macOS 14+. Intel hardware still needs manual verification.
 **This download is ad-hoc signed, not Developer ID signed or notarized. macOS can block it.**
@@ -46,11 +46,13 @@ Existing results, filters and file selections stay intact. No restart or new sca
 Language changes are disabled during an operation or an open review/confirmation.
 System permission dialogs, native errors and disk-size formatting can follow macOS language or region settings.
 
-## Features in 0.4.2
+## Features in 0.5.0
 
+- **Deep cache cleanup:** each folder in `~/Library/Caches`, `~/Library/Logs` and developer caches (Xcode, Simulator, npm, pip/`~/.cache`, Gradle, Cargo, Bun, pnpm) is one item of any age, moved to Trash whole after a path, device and inode recheck.
+- **Empty Trash** in the app, through Finder, only after a separate confirmation that names the permanent loss.
 - Real disk capacity, background scans, progress, cancellation and bounded live previews.
 - **Quick scan** for known cleanup locations and explicit **Deep volume scan** for accessible startup-volume metadata.
-- Folder totals that include small files, with Finder reveal and no whole-folder removal.
+- Folder totals that include small files, analysis-only with Finder reveal (whole-folder Trash is limited to the fixed cache roots).
 - **Recommended / Review first / Do not delete** filters, explanations, search and category filters.
 - Exact bundle-ID matching for suspected app leftovers, with ownership checks and protected data locks.
 - **Uninstall apps** with related-file review, separate confirmation and running-app protection.

@@ -12,7 +12,7 @@ struct ApplicationManagementView: View {
                 .font(.system(size: 12)).foregroundStyle(.secondary)
             HStack(spacing: 14) {
                 Button(model.applicationCatalog == nil ? "Quét ứng dụng" : "Quét lại ứng dụng", action: model.scanApplications)
-                    .buttonStyle(.borderedProminent).tint(Palette.mint).foregroundStyle(Palette.dark)
+                    .glassButton(prominent: true).tint(Palette.mint).foregroundStyle(Palette.dark)
                     .disabled(model.busy || model.hasOpenReview)
                 if model.busy {
                     ProgressView().controlSize(.small)
@@ -43,7 +43,7 @@ struct ApplicationManagementView: View {
                     ForEach(result.failures) { failure in
                         Text("\(failure.path)\n\(failure.message)").font(.system(size: 11)).foregroundStyle(.orange).textSelection(.enabled)
                     }
-                }.padding(15).frame(maxWidth: .infinity, alignment: .leading).background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
+                }.padding(15).frame(maxWidth: .infinity, alignment: .leading).glassCard(12)
             }
             if let catalog = model.applicationCatalog, !catalog.warnings.isEmpty {
                 DisclosureGroup("\(catalog.warnings.count) cảnh báo danh mục — dữ liệu liên quan có thể bị khóa dọn") {
@@ -63,7 +63,7 @@ struct ApplicationManagementView: View {
                         applicationRow(app)
                         Divider().padding(.leading, 48)
                     }
-                }.background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
+                }.glassCard(12)
             }
         }
     }

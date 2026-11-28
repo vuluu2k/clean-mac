@@ -55,7 +55,7 @@ extension Dashboard {
                     .font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 11))
+            .glassCard(11)
             .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(model.recommendationFilter == level ? Palette.mint : .clear, lineWidth: 2))
             .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityAddTraits(model.recommendationFilter == level ? .isSelected : [])
