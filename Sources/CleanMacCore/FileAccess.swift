@@ -49,6 +49,8 @@ public enum SafetyError: LocalizedError {
 struct ScanRoot: Sendable {
     let url: URL
     let category: CleanupCategory
+    /// Each direct child is one item, moved to Trash whole (regenerable cache roots only).
+    var wholeItems = false
 }
 
 public struct ScanPolicy: Sendable {
@@ -70,13 +72,25 @@ public struct ScanPolicy: Sendable {
         self.reviewFolders = reviewFolders.map(\.standardizedFileURL)
     }
 
+    /// Children that hold iCloud sync state rather than disposable cache data.
+    static let wholeItemExclusions: Set<String> = ["CloudKit", "com.apple.bird"]
+    // APFS ignores case by default, so "cloudkit" must match too.
+    static func isExcludedWholeItem(_ url: URL) -> Bool {
+        wholeItemExclusions.contains { $0.caseInsensitiveCompare(url.lastPathComponent) == .orderedSame }
+    }
+    static let developerCacheRoots = [
+        "Library/Developer/Xcode/DerivedData", "Library/Developer/Xcode/iOS DeviceSupport",
+        "Library/Developer/Xcode/watchOS DeviceSupport", "Library/Developer/CoreSimulator/Caches",
+        ".npm/_cacache", ".cache", ".gradle/caches", ".cargo/registry", ".bun/install/cache", "Library/pnpm/store"
+    ]
+
     var defaultRoots: [ScanRoot] {
         [
-            ScanRoot(url: home.appendingPathComponent("Library/Caches"), category: .caches),
-            ScanRoot(url: home.appendingPathComponent("Library/Logs"), category: .logs),
-            ScanRoot(url: home.appendingPathComponent("Library/Developer/Xcode/DerivedData"), category: .developer),
-            ScanRoot(url: home.appendingPathComponent("Downloads"), category: .largeFiles)
-        ]
+            ScanRoot(url: home.appendingPathComponent("Library/Caches"), category: .caches, wholeItems: true),
+            ScanRoot(url: home.appendingPathComponent("Library/Logs"), category: .logs, wholeItems: true)
+        ] + Self.developerCacheRoots.map {
+            ScanRoot(url: home.appendingPathComponent($0), category: .developer, wholeItems: true)
+        } + [ScanRoot(url: home.appendingPathComponent("Downloads"), category: .largeFiles)]
     }
 
     var roots: [ScanRoot] {
@@ -97,14 +111,14 @@ public struct ScanPolicy: Sendable {
         guard try FileMetadata.read(folder).isDirectory else { throw SafetyError.unsafePath }
     }
 
-    func validatePath(_ url: URL, beneath base: URL? = nil) throws {
+    func validatePath(_ url: URL, beneath base: URL? = nil, allowHidden: Bool = false) throws {
         let base = base ?? home
         guard url.isFileURL, Self.contains(base, url) else { throw SafetyError.outsideScope }
         let components = url.pathComponents.dropFirst(base.pathComponents.count)
         var current = base
         guard try FileMetadata.read(base).isDirectory else { throw SafetyError.unsafePath }
         for component in components {
-            guard !component.hasPrefix(".") else { throw SafetyError.unsafePath }
+            guard allowHidden || !component.hasPrefix(".") else { throw SafetyError.unsafePath }
             current.appendPathComponent(component)
             let metadata = try FileMetadata.read(current)
             guard !metadata.isSymbolicLink, !metadata.isDataless else { throw SafetyError.unsafePath }
@@ -115,8 +129,21 @@ public struct ScanPolicy: Sendable {
     }
 
     func validateRoot(_ root: ScanRoot) throws {
-        if !defaultRoots.contains(where: { $0.url == root.url }) { try validateReviewFolder(root.url) }
-        try validatePath(root.url)
+        let isDefault = defaultRoots.contains(where: { $0.url == root.url })
+        if !isDefault { try validateReviewFolder(root.url) }
+        // Fixed developer cache roots such as ~/.npm are hidden by design; review folders never are.
+        try validatePath(root.url, allowHidden: isDefault)
+    }
+
+    /// A direct child of a whole-item root that may be moved to Trash as one unit.
+    func wholeItem(at url: URL) throws -> (root: ScanRoot, metadata: FileMetadata)? {
+        let url = url.standardizedFileURL
+        guard let root = roots.first(where: { $0.wholeItems && Self.contains($0.url, url) }) else { return nil }
+        guard url.deletingLastPathComponent().path == root.url.path,
+              !Self.isExcludedWholeItem(url) else { throw SafetyError.notEligible }
+        try validateRoot(root)
+        try validatePath(url, beneath: root.url)
+        return (root, try FileMetadata.read(url))
     }
 
     func candidate(at url: URL, now: Date, checkAncestors: Bool = true) throws -> ScanItem? {
@@ -125,7 +152,11 @@ public struct ScanPolicy: Sendable {
         // Review folders cannot grant access to protected Library paths.
         if checkAncestors {
             try validateRoot(root)
-            try validatePath(url)
+            try validatePath(url, beneath: root.url)
+        }
+        if root.wholeItems {
+            guard url.deletingLastPathComponent().path == root.url.path,
+                  !Self.isExcludedWholeItem(url) else { return nil }
         }
         let metadata = try FileMetadata.read(url)
         guard metadata.isRegular, metadata.linkCount == 1, !metadata.isDataless,
@@ -133,12 +164,8 @@ public struct ScanPolicy: Sendable {
         let age = now.timeIntervalSince(metadata.snapshot.modifiedAt)
         let category: CleanupCategory
         switch root.category {
-        case .caches, .logs:
-            guard age >= 14 * 86_400 else { return nil }
+        case .caches, .logs, .developer:
             category = root.category
-        case .developer:
-            guard age >= 30 * 86_400 else { return nil }
-            category = .developer
         case .largeFiles, .installers:
             if Self.contains(home.appendingPathComponent("Downloads"), url),
                ["dmg", "pkg", "mpkg"].contains(url.pathExtension.lowercased()), age >= 30 * 86_400 {

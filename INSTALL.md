@@ -26,7 +26,7 @@ If approval is unavailable, build locally from the published source. These instr
 
 The app does not scan automatically. Back up important data, choose a scan mode, then review the results.
 Full Disk Access is optional and must be enabled manually. It does not bypass SIP or Unix permissions.
-Moving items to Trash does not free space until you empty Trash yourself.
+Moving items to Trash does not free space until Trash is emptied (Empty Trash in the app, after confirmation, or in Finder).
 
 ## Tiếng Việt
 
@@ -52,4 +52,4 @@ Nếu không thể cấp phép, hãy build cục bộ từ mã nguồn. Hướng
 
 App không tự quét. Hãy sao lưu dữ liệu quan trọng, chọn chế độ quét rồi xem lại kết quả.
 Full Disk Access là tùy chọn do bạn tự bật, không vượt SIP hoặc quyền Unix.
-Chuyển vào Trash chưa giải phóng dung lượng cho tới khi bạn tự Empty Trash.
+Chuyển vào Trash chưa giải phóng dung lượng cho tới khi dọn sạch Trash (nút Dọn sạch Trash trong app, sau khi xác nhận, hoặc trong Finder).

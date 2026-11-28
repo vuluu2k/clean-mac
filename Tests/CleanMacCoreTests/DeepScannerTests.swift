@@ -35,3 +35,14 @@ import Testing
     #expect(ScanPolicy.contains(URL(fileURLWithPath: "/"), URL(fileURLWithPath: "/Library/test")))
     #expect(!ScanPolicy.contains(f.home, URL(fileURLWithPath: f.home.path + "-sibling/file")))
 }
+
+@Test func deepScanFoldsFindingsBeneathACacheFolderIntoThatFolder() throws {
+    let f = try Fixture()
+    let home = f.home.appendingPathComponent("Users/tester")
+    _ = try f.file("Users/tester/Library/Caches/org.retired.tool/large.bin", bytes: 100_000_000)
+    _ = try f.file("Users/tester/Library/Caches/org.retired.tool/small")
+    let report = DeepScanner(policy: ScanPolicy(home: home), systemRoot: f.home, isRegistered: { _ in false }).scan(now: f.now)
+    let folder = home.appendingPathComponent("Library/Caches/org.retired.tool").path
+    #expect(report.items.map(\.id) == [folder])
+    #expect(report.items.first?.canTrash == true && report.items.first?.bytes == 100_000_016)
+}

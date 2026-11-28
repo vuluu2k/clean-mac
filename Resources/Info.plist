@@ -15,6 +15,7 @@
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSAppleEventsUsageDescription</key><string>clean-mac nhờ Finder dọn sạch Trash chỉ khi bạn bấm Dọn sạch Trash và xác nhận.</string>
     <key>NSDownloadsFolderUsageDescription</key><string>clean-mac tìm bộ cài cũ và tệp lớn trong Downloads khi bạn bấm Quét.</string>
     <key>NSDocumentsFolderUsageDescription</key><string>clean-mac đọc metadata trong Documents khi bạn chọn Quét sâu toàn ổ hoặc thêm thư mục này. Không tự xóa dữ liệu.</string>
     <key>NSDesktopFolderUsageDescription</key><string>clean-mac đọc metadata trên Desktop khi bạn chọn Quét sâu toàn ổ hoặc thêm thư mục này. Không tự xóa dữ liệu.</string>

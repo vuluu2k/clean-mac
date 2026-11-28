@@ -14,7 +14,8 @@ struct FileTreeWalker {
         maximumEntries: Int? = nil,
         isCancelled: @Sendable () -> Bool,
         visit: (URL, FileMetadata) -> Bool,
-        onError: (URL, Error) -> Void
+        onError: (URL, Error) -> Void,
+        onSkippedPlaceholder: (URL) -> Void = { _ in }
     ) -> Status {
         var status = Status()
         var directories = [root]
@@ -37,9 +38,11 @@ struct FileTreeWalker {
                     let url = directory.appendingPathComponent(name)
                     do {
                         let info = try FileMetadata.read(url)
-                        guard !info.isSymbolicLink, !info.isDataless else { continue }
+                        guard !info.isSymbolicLink else { continue }
+                        guard !info.isDataless else { onSkippedPlaceholder(url); continue }
                         let values = try url.resourceValues(forKeys: [.isAliasFileKey, .isUbiquitousItemKey, .isPackageKey])
-                        guard values.isAliasFile != true, values.isUbiquitousItem != true else { continue }
+                        guard values.isUbiquitousItem != true else { onSkippedPlaceholder(url); continue }
+                        guard values.isAliasFile != true else { continue }
                         if !includePackages && (values.isPackage == true || ScanPolicy.packageExtensions.contains(url.pathExtension.lowercased())) { continue }
                         if info.isRegular { status.files += 1 }
                         if visit(url, info), info.isDirectory { directories.append(url) }
