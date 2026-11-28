@@ -9,7 +9,7 @@ Kiểm tra cập nhật (mặc định tắt) chỉ đọc phiên bản công kh
 
 ## Tải bản dựng sẵn
 
-[Tải DMG Universal — v0.4.2](https://github.com/vuluu2k/clean-mac/releases/download/v0.4.2/clean-mac-0.4.2-universal.dmg) · [SHA256SUMS](https://github.com/vuluu2k/clean-mac/releases/download/v0.4.2/SHA256SUMS)
+[Tải DMG Universal — v0.5.0](https://github.com/vuluu2k/clean-mac/releases/download/v0.5.0/clean-mac-0.5.0-universal.dmg) · [SHA256SUMS](https://github.com/vuluu2k/clean-mac/releases/download/v0.5.0/SHA256SUMS)
 
 App chứa mã Apple silicon và Intel cho macOS 14+. Phần cứng Intel vẫn cần kiểm tra thủ công.
 **Bản này ký ad-hoc, chưa ký Developer ID hoặc notarize. macOS có thể chặn.** Hãy đọc [hướng dẫn cài và bảo mật](INSTALL.md) trước khi mở DMG. Bạn vẫn có thể tự build từ mã nguồn.
@@ -40,15 +40,17 @@ Chọn **Tiếng Việt** hoặc **English** ở đầu thanh bên, cạnh biể
 
 Bộ chọn bị khóa khi có tác vụ hoặc màn hình xem lại/xác nhận. Hộp thoại quyền, lỗi gốc của hệ thống và định dạng dung lượng có thể theo ngôn ngữ/vùng của macOS.
 
-## Có gì trong v0.4.2
+## Có gì trong v0.5.0
 
+- **Dọn cache sâu:** mỗi thư mục trong `~/Library/Caches`, `~/Library/Logs` và cache lập trình (Xcode, Simulator, npm, pip/`~/.cache`, Gradle, Cargo, Bun, pnpm) là một mục, không xét tuổi, chuyển nguyên thư mục vào Trash sau khi kiểm tra lại đường dẫn, device và inode.
+- **Dọn sạch Trash** ngay trong app qua Finder, chỉ sau bước xác nhận riêng nêu rõ sẽ xóa vĩnh viễn.
 - Thông báo cập nhật: tự bấm kiểm tra hoặc bật kiểm tra mỗi ngày khi mở app qua GitHub Releases.
 - **Cập nhật ngay** (app nằm trong /Applications hoặc ~/Applications): tải DMG, kiểm tra SHA-256 theo `SHA256SUMS`, bundle ID, phiên bản và chữ ký, thay app, chuyển bản cũ vào Trash rồi mở lại. Không bấm thì không cài. App ký ad-hoc nên phép kiểm tra chứng minh tính toàn vẹn theo release GitHub, không chứng minh danh tính nhà phát hành.
 - Dashboard dung lượng ổ đĩa thực, giao diện Việt/English chuyển đổi được, hỗ trợ giao diện sáng/tối của hệ thống.
 - Hai chế độ: **Quét nhanh** và **Quét sâu toàn ổ** khởi động.
 - Quét nền, kết quả tạm cập nhật trong lúc duyệt, tiến độ theo nhóm/đường dẫn và dừng quét.
 - Tách lượt kiểm tra tệp/thư mục, dung lượng logic đã ghi nhận, lỗi đọc và số gợi ý hiển thị.
-- Tổng hợp thư mục từ 10 MB, kể cả khi từng tệp đều nhỏ; chỉ phân tích và mở Finder, không xóa thư mục.
+- Tổng hợp thư mục từ 10 MB, kể cả khi từng tệp đều nhỏ; chỉ phân tích và mở Finder (dọn nguyên thư mục chỉ áp dụng cho các vùng cache cố định).
 - Nhận diện dữ liệu **nghi còn sót** của app theo bundle ID, danh mục `.app` và LaunchServices.
 - Bộ lọc **Khuyên dọn / Cần xem lại / Không nên xóa**, có lý do; mục bị khóa không thể chọn dọn.
 - Trang **Gỡ ứng dụng**: danh mục app, xem dữ liệu khớp bundle ID và xác nhận riêng trước khi chuyển vào Trash.
