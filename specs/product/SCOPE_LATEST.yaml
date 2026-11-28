@@ -4,8 +4,10 @@ platform: macOS 14+
 stack: Swift 6 / SwiftUI / Foundation / SwiftPM
 purpose: Reclaim disk space through explainable, user-confirmed cleanup without subscription fees.
 in_scope:
-  - Read-only scan of user caches and logs older than 14 days
-  - Read-only scan of Xcode DerivedData regular files older than 30 days
+  - Read-only scan of user Caches and Logs as whole direct-child items of any age (excluding CloudKit and com.apple.bird)
+  - Read-only scan of developer caches as whole direct-child items: Xcode DerivedData, DeviceSupport, CoreSimulator Caches, npm, ~/.cache, Gradle, Cargo, Bun, pnpm
+  - Whole-folder Trash for those fixed cache roots only, with path, ancestry, device and inode recheck
+  - Explicit, separately confirmed Empty Trash through Finder
   - Downloads installers older than 30 days and large files at least 100 MB
   - Optional user-selected home subfolders for large-file review
   - Explicit read-only startup-volume deep scan with permission warnings, cancellation and result limits
@@ -27,7 +29,7 @@ in_scope:
   - Public GitHub source and bilingual static open-source landing page deployed with GitHub Pages
   - Ad-hoc signed Universal macOS app in a verified DMG, with checksums and bilingual installation guidance on GitHub Releases
 out_of_scope:
-  - Permanent deletion or emptying Trash
+  - Permanent deletion other than the user-confirmed Empty Trash, and automatic Empty Trash
   - Cloud processing of app user data, telemetry, subscriptions, background agents, sudo
   - Duplicate detection, APFS snapshots, system cleanup, force quit and vendor-specific service or driver uninstall
   - Claims that age proves lack of use or that Trash frees space immediately
@@ -35,7 +37,7 @@ out_of_scope:
   - Privilege escalation, SIP bypass, external-volume scans, fuzzy app-name ownership and guarantees of detecting every uninstalled app
 safety:
   allowlist: Quick-scan roots plus exact owned user-Library leftover files with fresh app-absence checks
-  exclude_from_cleanup: Symlinks, hard links, packages, hidden entries, cloud placeholders, databases, containers, services, system and credential data; separate verified app-bundle uninstall is the only directory exception
+  exclude_from_cleanup: Symlinks, hard links, packages, hidden entries, cloud placeholders, databases, containers, services, system and credential data; fixed cache-root children and separate verified app-bundle uninstall are the only directory exceptions
   app_uninstall: Complete bounded bundle snapshot, safe root, unchanged identity, not running; app moves before selected related regular files
   deep_analysis: Read-only metadata including hidden files and packages; skip pseudo filesystems, external volumes, APFS duplicate paths, Trash and credential directories
   app_identity: No default selection; Apple and installed-vendor-family protection; incomplete inventory locks leftover cleanup

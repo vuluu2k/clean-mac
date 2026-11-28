@@ -53,6 +53,10 @@ struct Dashboard: View {
         )) {
             Button(L10n.text("Đóng"), role: .cancel) { model.alertMessage = nil }
         } message: { Text(model.alertMessage ?? "") }
+        .alert(L10n.text("Dọn sạch Trash?"), isPresented: $model.confirmEmptyTrash) {
+            Button(L10n.text("Hủy"), role: .cancel, action: model.cancelEmptyTrash)
+            Button(L10n.text("Dọn sạch Trash"), role: .destructive, action: model.emptyTrash)
+        } message: { Text(L10n.text("Mọi thứ trong Trash, kể cả mục không do clean-mac chuyển vào, sẽ bị xóa vĩnh viễn. Không thể Put Back sau bước này.")) }
         .environment(\.locale, model.language.locale)
     }
 
@@ -174,8 +178,11 @@ struct Dashboard: View {
         if model.report.cancelled {
             notice("Kết quả chưa đầy đủ", detail: "Bạn đã dừng quét. Các mục bên dưới chỉ là kết quả một phần.", symbol: "exclamationmark.triangle", color: .orange)
         }
-        if let cleanup = model.cleanupReport {
-            notice("Đã chuyển \(cleanup.moved.count) tệp (\(bytesText(cleanup.bytes))) vào Trash", detail: "Chưa giải phóng dung lượng. Bạn tự Empty Trash trong Finder sau khi kiểm tra. Có thể dùng Put Back để khôi phục.", symbol: cleanup.failures.isEmpty ? "checkmark.circle" : "exclamationmark.triangle", color: cleanup.failures.isEmpty ? .green : .orange)
+        if let cleanup = model.cleanupReport, !model.trashEmptied {
+            notice("Đã chuyển \(cleanup.moved.count) mục (\(bytesText(cleanup.bytes))) vào Trash", detail: "Chưa giải phóng dung lượng cho tới khi dọn sạch Trash. Trước đó vẫn có thể dùng Put Back để khôi phục.", symbol: cleanup.failures.isEmpty ? "checkmark.circle" : "exclamationmark.triangle", color: cleanup.failures.isEmpty ? .green : .orange)
+        }
+        if model.trashEmptied {
+            notice("Đã dọn sạch Trash", detail: "Dung lượng trống đã được cập nhật.", symbol: "checkmark.circle", color: .green)
         }
         if model.issueCount > 0 {
             Button { model.showIssues = true } label: {
@@ -294,12 +301,17 @@ struct Dashboard: View {
         HStack(spacing: 14) {
             Image(systemName: "checkmark.shield").foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 4) {
-                Text(model.phase == .cleaning ? "Đang kiểm tra và chuyển vào Trash…" : "\(model.selectedItems.count) tệp đã chọn · \(bytesText(model.selectedBytes))")
+                Text(model.phase == .emptyingTrash ? "Đang dọn sạch Trash…" : model.phase == .cleaning ? "Đang kiểm tra và chuyển vào Trash…" : "\(model.selectedItems.count) mục đã chọn · \(bytesText(model.selectedBytes))")
                     .font(.system(size: 12, weight: .semibold))
                 Text("Luôn xem lại. Chỉ chuyển vào Trash sau khi xác nhận.").font(.system(size: 10)).foregroundStyle(.secondary)
             }
             Spacer()
-            if model.phase == .cleaning { ProgressView().controlSize(.small) }
+            if model.phase == .cleaning || model.phase == .emptyingTrash { ProgressView().controlSize(.small) }
+            Button(action: model.requestEmptyTrash) {
+                Label("Dọn sạch Trash", systemImage: "trash.slash").font(.system(size: 12, weight: .semibold))
+            }
+            .buttonStyle(.bordered).controlSize(.large).disabled(model.busy || model.hasOpenReview)
+            .help(L10n.text("Xóa vĩnh viễn mọi thứ trong Trash qua Finder để lấy lại dung lượng."))
             Button(action: model.prepareCleanup) {
                 Label("Xem lại & dọn", systemImage: "trash").font(.system(size: 12, weight: .semibold))
                     .padding(.horizontal, 20).padding(.vertical, 12)

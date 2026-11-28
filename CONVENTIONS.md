@@ -11,9 +11,10 @@
 
 ## Data safety
 - NEVER run cleanup during development against the user's data.
-- NEVER use sudo, recursive deletion, shell cleanup commands, or permanent-delete fallbacks.
+- NEVER use sudo, `rm`/recursive deletion, shell cleanup commands, or permanent-delete fallbacks.
 - Ordinary cleanup moves only explicitly selected, confirmed, unchanged regular files to macOS Trash.
 - Reject symlinks, hard links, protected paths, packages, and changed scan snapshots during ordinary cleanup.
+- Deep cache cleanup may Trash a whole direct child of the fixed regenerable cache roots in `ScanPolicy.defaultRoots` (user Caches, Logs, developer caches), regardless of age. Recheck its path, ancestry, device and inode before moving; never extend it to user-chosen folders.
 - A separate explicit uninstall intent may Trash a verified third-party .app bundle under /Applications or ~/Applications only. Recheck its complete bounded metadata tree, identity, scope and running state before moving.
 - Never force quit or auto-uninstall. Protect Apple/system apps, clean-mac itself, shared data, containers, databases and services. Only exact-ID related regular files may be separately selected; no arbitrary directory deletion.
 - Treat whole-volume, container, shared, service, and known database findings as read-only.
@@ -24,7 +25,8 @@
 - Revalidate every item immediately before moving it. Report each failure.
 - Never infer that old files are unused. Explain each rule and its uncertainty.
 - Never report bytes moved to Trash as disk space already recovered.
-- Do not empty Trash or modify system data, Keychain, cloud placeholders, or app databases.
+- Empty Trash only through Finder after a separate, explicit confirmation that names the permanent loss. Never empty it automatically.
+- Do not modify system data, Keychain, cloud placeholders, or app databases.
 
 ## Verification
 - Run `swift test` with temporary fixtures before release builds.

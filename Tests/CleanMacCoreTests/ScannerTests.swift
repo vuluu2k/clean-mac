@@ -29,39 +29,49 @@ final class Fixture {
     }
 }
 
-@Test func scansOnlyOldCachesWithoutChangingFiles() throws {
-    let fixture = try Fixture()
-    let old = try fixture.file("Library/Caches/example/old.cache")
-    let fresh = try fixture.file("Library/Caches/example/fresh.cache", daysOld: 1)
-    let document = try fixture.file("Documents/important.txt")
-    let report = Scanner(policy: ScanPolicy(home: fixture.home)).scan(now: fixture.now)
-    #expect(report.items.map(\.url) == [old])
-    #expect(report.items.first?.category == .caches)
-    #expect(fixture.fm.fileExists(atPath: fresh.path))
-    #expect(fixture.fm.fileExists(atPath: document.path))
-    #expect(try Data(contentsOf: old) == Data(repeating: 65, count: 16))
+@Test func cacheFoldersBecomeWholeItemsRegardlessOfAgeWithoutChangingFiles() throws {
+    let f = try Fixture()
+    _ = try f.file("Library/Caches/com.example/old.cache")
+    let fresh = try f.file("Library/Caches/com.example/nested/.fresh", daysOld: 0, bytes: 100)
+    _ = try f.file("Library/Caches/com.example/Helper.app/Contents/blob", bytes: 50)
+    _ = try f.file("Library/Caches/CloudKit/state", bytes: 1_000)
+    let document = try f.file("Documents/important.txt")
+    let report = Scanner(policy: ScanPolicy(home: f.home)).scan(now: f.now)
+    let folder = try #require(report.items.first)
+    #expect(report.items.count == 1)
+    #expect(folder.url.path == f.home.appendingPathComponent("Library/Caches/com.example").path)
+    #expect(folder.isDirectory && folder.category == .caches && folder.recommendation == .recommended)
+    #expect(folder.bytes == 166)
+    #expect(f.fm.fileExists(atPath: fresh.path) && f.fm.fileExists(atPath: document.path))
 }
 
-@Test func ageBoundaryAndCategories() throws {
+@Test func categoriesCoverLogsDeveloperCachesAndDownloads() throws {
     let f = try Fixture()
-    let boundary = try f.file("Library/Caches/boundary", daysOld: 14)
-    _ = try f.file("Library/Caches/too-new", daysOld: 13.999)
-    _ = try f.file("Library/Caches/future", daysOld: -1)
-    let log = try f.file("Library/Logs/app.log", daysOld: 14)
-    let build = try f.file("Library/Developer/Xcode/DerivedData/project/build.o", daysOld: 30)
-    _ = try f.file("Library/Developer/Xcode/DerivedData/project/fresh.o", daysOld: 29)
+    let cache = try f.file("Library/Caches/fresh", daysOld: 0)
+    let log = try f.file("Library/Logs/app.log", daysOld: 0)
+    _ = try f.file("Library/Developer/Xcode/DerivedData/project/build.o", daysOld: 0)
+    _ = try f.file("Library/Developer/Xcode/iOS DeviceSupport/17.0/symbols")
+    _ = try f.file(".npm/_cacache/content-v2/blob")
+    _ = try f.file(".cache/pip/wheel")
+    _ = try f.file(".gradle/caches/modules")
+    _ = try f.file(".npm/_logs/debug.log")
     let installer = try f.file("Downloads/old.dmg", daysOld: 30)
     _ = try f.file("Downloads/new.dmg", daysOld: 29)
     let large = try f.file("Downloads/large.zip", daysOld: 0, bytes: Int(ScanPolicy.largeFileBytes))
     _ = try f.file("Downloads/under.zip", bytes: Int(ScanPolicy.largeFileBytes) - 1)
     let report = Scanner(policy: ScanPolicy(home: f.home)).scan(now: f.now)
-    let categories = Dictionary(uniqueKeysWithValues: report.items.map { ($0.url, $0.category) })
-    #expect(categories == [boundary: .caches, log: .logs, build: .developer, installer: .installers, large: .largeFiles])
+    let categories = Dictionary(uniqueKeysWithValues: report.items.map { ($0.url.path, $0.category) })
+    let folder = { (path: String) in f.home.appendingPathComponent(path).path }
+    #expect(categories == [cache.path: .caches, log.path: .logs, installer.path: .installers, large.path: .largeFiles,
+        folder("Library/Developer/Xcode/DerivedData/project"): .developer,
+        folder("Library/Developer/Xcode/iOS DeviceSupport/17.0"): .developer,
+        folder(".npm/_cacache/content-v2"): .developer, folder(".cache/pip"): .developer,
+        folder(".gradle/caches/modules"): .developer])
 }
 
 @Test func quickScanHasNoResultCapAndReachesEveryRoot() throws {
     let f = try Fixture()
-    for index in 0..<20_050 { _ = try f.file("Library/Caches/many/\(index)", bytes: 1) }
+    for index in 0..<20_050 { _ = try f.file("Library/Caches/\(index)", bytes: 1) }
     let late = try f.file("Downloads/late.zip", daysOld: 0, bytes: Int(ScanPolicy.largeFileBytes))
     let report = Scanner(policy: ScanPolicy(home: f.home)).scan(now: f.now)
     #expect(report.items.count == 20_051)
@@ -120,4 +130,17 @@ final class Fixture {
     let cancelled = scanner.scan(now: f.now, isCancelled: { true })
     #expect(cancelled.cancelled)
     #expect(cancelled.items.isEmpty)
+}
+
+@Test func cacheFolderSizeSkipsHardLinkedBytesAndExclusionsIgnoreCase() throws {
+    let f = try Fixture()
+    let shared = try f.file("Library/pnpm/store/v3/shared", bytes: 1_000)
+    try f.fm.linkItem(at: shared, to: f.home.appendingPathComponent("project-link"))
+    _ = try f.file("Library/pnpm/store/v3/own", bytes: 10)
+    _ = try f.file(".cache/huggingface/model", bytes: 10)
+    let policy = ScanPolicy(home: f.home)
+    let items = Scanner(policy: policy).scan(now: f.now).items
+    #expect(items.first { $0.url.lastPathComponent == "v3" }?.bytes == 10)
+    #expect(items.first { $0.url.lastPathComponent == "huggingface" }?.recommendation == .review)
+    #expect(ScanPolicy.isExcludedWholeItem(URL(fileURLWithPath: "/x/cloudkit")))
 }

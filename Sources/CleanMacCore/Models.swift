@@ -12,9 +12,9 @@ public enum CleanupCategory: String, CaseIterable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
-        case .caches: L10n.text("Cache cũ")
-        case .logs: L10n.text("Log cũ")
-        case .developer: L10n.text("Build Xcode")
+        case .caches: L10n.text("Cache ứng dụng")
+        case .logs: L10n.text("Log ứng dụng")
+        case .developer: L10n.text("Cache lập trình")
         case .installers: L10n.text("Bộ cài cũ")
         case .largeFiles: L10n.text("Tệp lớn")
         case .appLeftovers: L10n.text("Dữ liệu app còn sót")
@@ -36,9 +36,9 @@ public enum CleanupCategory: String, CaseIterable, Sendable, Identifiable {
 
     public var reason: String {
         switch self {
-        case .caches: L10n.text("Cache không sửa đổi ít nhất 14 ngày. Ứng dụng có thể phải tải hoặc tạo lại dữ liệu.")
-        case .logs: L10n.text("Log không sửa đổi ít nhất 14 ngày. Có thể còn cần để chẩn đoán lỗi.")
-        case .developer: L10n.text("Tệp trong Xcode DerivedData không sửa đổi ít nhất 30 ngày. Build tiếp theo có thể chậm hơn.")
+        case .caches: L10n.text("Thư mục cache trong ~/Library/Caches, dọn nguyên thư mục. Ứng dụng sẽ tạo lại; nên thoát ứng dụng trước khi dọn.")
+        case .logs: L10n.text("Log trong ~/Library/Logs, dọn nguyên thư mục. Mất lịch sử dùng để chẩn đoán lỗi cũ.")
+        case .developer: L10n.text("Cache lập trình (Xcode DerivedData, DeviceSupport, Simulator, npm, pip, Gradle, Cargo…). Công cụ sẽ tải hoặc build lại.")
         case .installers: L10n.text("Bộ cài trong Downloads không sửa đổi ít nhất 30 ngày. Kiểm tra bản cài trước khi dọn.")
         case .largeFiles: L10n.text("Tệp từ 10 MB. Kích thước không có nghĩa là rác. Chỉ dọn khi bạn chắc chắn không cần.")
         case .appLeftovers: L10n.text("Nghi dữ liệu còn sót theo bundle ID. Không thấy ứng dụng không chứng minh ứng dụng đã gỡ. Xem bằng chứng từng tệp.")
@@ -56,6 +56,11 @@ public struct FileSnapshot: Equatable, Sendable {
     public let changedSeconds: Int64
     public let changedNanos: Int64
 
+    func withSize(_ size: Int64) -> Self {
+        Self(device: device, inode: inode, size: size, modifiedSeconds: modifiedSeconds, modifiedNanos: modifiedNanos,
+             changedSeconds: changedSeconds, changedNanos: changedNanos)
+    }
+
     public var modifiedAt: Date {
         Date(timeIntervalSince1970: Double(modifiedSeconds) + Double(modifiedNanos) / 1_000_000_000)
     }
@@ -70,11 +75,15 @@ public struct ScanItem: Identifiable, Equatable, Sendable {
     public let evidenceText: [LocalizedText]?
     public var evidence: String? { evidenceText?.map { $0.localized() }.joined(separator: " ") }
     public let isReadOnly: Bool
+    /// A whole cache folder; cleanup revalidates its identity, not its changing contents.
+    public let isDirectory: Bool
     public var bytes: Int64 { snapshot.size }
     public var canTrash: Bool { category != .systemFiles && !isReadOnly }
     public var reason: String { evidence ?? category.reason }
     public var recommendation: CleanupRecommendation {
         guard canTrash else { return .keep }
+        // ~/.cache also holds user-chosen models and tokens (huggingface, lm-studio), so review it first.
+        if isDirectory && url.path.contains("/.cache/") { return .review }
         switch category {
         case .caches, .logs, .developer: return .recommended
         case .installers, .largeFiles, .appLeftovers: return .review
@@ -83,13 +92,14 @@ public struct ScanItem: Identifiable, Equatable, Sendable {
     }
 
     init(url: URL, category: CleanupCategory, snapshot: FileSnapshot,
-         applicationID: String? = nil, evidence: [LocalizedText]? = nil, isReadOnly: Bool = false) {
+         applicationID: String? = nil, evidence: [LocalizedText]? = nil, isReadOnly: Bool = false, isDirectory: Bool = false) {
         self.url = url
         self.category = category
         self.snapshot = snapshot
         self.applicationID = applicationID
         self.evidenceText = evidence
         self.isReadOnly = isReadOnly
+        self.isDirectory = isDirectory
     }
 }
 

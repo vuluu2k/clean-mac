@@ -31,6 +31,16 @@ public struct CleanupService: Sendable {
         for item in items where seen.insert(item.id).inserted {
             do {
                 guard item.canTrash else { throw SafetyError.readOnly }
+                if item.isDirectory {
+                    // Cache folders change constantly; require the same folder (device + inode) at the same validated path.
+                    guard let (root, metadata) = try policy.wholeItem(at: item.url), root.category == item.category,
+                          metadata.isDirectory else { throw SafetyError.notEligible }
+                    guard metadata.snapshot.device == item.snapshot.device,
+                          metadata.snapshot.inode == item.snapshot.inode else { throw SafetyError.changedFile }
+                    try trash(item.url)
+                    report.moved.append(item)
+                    continue
+                }
                 let candidate: ScanItem?
                 if item.category == .appLeftovers {
                     candidate = try leftovers?.candidate(at: item.url)
@@ -47,5 +57,21 @@ public struct CleanupService: Sendable {
             }
         }
         return report
+    }
+
+    /// Permanently empties every Trash through Finder. Call only after a separate explicit confirmation.
+    public static func emptyTrash() throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        process.arguments = ["-e", "tell application \"Finder\" to empty trash"]
+        let pipe = Pipe()
+        process.standardError = pipe
+        try process.run()
+        let message = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            throw NSError(domain: "clean-mac.trash", code: Int(process.terminationStatus),
+                userInfo: [NSLocalizedDescriptionKey: String(decoding: message, as: UTF8.self)])
+        }
     }
 }

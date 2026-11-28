@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 import CleanMacCore
 @testable import CleanMac
@@ -88,4 +89,22 @@ import CleanMacCore
     #expect(model.selectedItems.isEmpty && model.confirmation == nil)
     model.setScanMode(.quick)
     #expect(model.report.folderUsages.isEmpty && model.report.scannedBytes == 0 && !model.hasVisibleResults)
+}
+
+@MainActor
+@Test func emptyTrashRunsOnlyThroughTheInjectedOperationAfterConfirmation() async throws {
+    let calls = OSAllocatedUnfairLock(initialState: 0)
+    let model = AppModel(diskSpaceReader: { _ in throw CocoaError(.fileReadUnknown) },
+        trashOperation: { _ in Issue.record("Unexpected Trash call") },
+        emptyTrashOperation: { calls.withLock { $0 += 1 } })
+    model.emptyTrash()
+    model.confirmEmptyTrash = true
+    model.emptyTrash()
+    #expect(calls.withLock { $0 } == 0 && !model.busy)
+    model.cancelEmptyTrash()
+    model.requestEmptyTrash()
+    #expect(model.hasOpenReview && model.confirmEmptyTrash)
+    model.emptyTrash()
+    while model.busy { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(calls.withLock { $0 } == 1 && model.trashEmptied && !model.confirmEmptyTrash)
 }

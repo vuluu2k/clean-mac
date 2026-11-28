@@ -43,6 +43,18 @@ public struct DeepScanner: Sendable {
         func mergedItems(extra: [ScanItem] = [], limit: Int = .max) -> [ScanItem] {
             var items = Dictionary(uniqueKeysWithValues: systemItems.map { ($0.id, $0) })
             for item in report.items + extra { items[item.id] = item }
+            // A whole cache folder already covers every finding beneath it.
+            let folders = Set(items.values.filter(\.isDirectory).map(\.id))
+            if !folders.isEmpty {
+                items = items.filter { _, item in
+                    var parent = item.url.deletingLastPathComponent()
+                    while parent.path.count > 1 {
+                        if folders.contains(parent.path) { return false }
+                        parent = parent.deletingLastPathComponent()
+                    }
+                    return true
+                }
+            }
             let prioritized = items.values.sorted {
                 if ($0.category == .appLeftovers) != ($1.category == .appLeftovers) { return $0.category == .appLeftovers }
                 return $0.bytes == $1.bytes ? $0.id < $1.id : $0.bytes > $1.bytes

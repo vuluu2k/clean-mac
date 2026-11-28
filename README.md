@@ -62,9 +62,9 @@ System permission dialogs, native errors and disk-size formatting can follow mac
 
 | Category | Scope | Rule |
 |---|---|---|
-| Old caches | `~/Library/Caches` | Unchanged for at least 14 days |
-| Old logs | `~/Library/Logs` | Unchanged for at least 14 days |
-| Xcode builds | `~/Library/Developer/Xcode/DerivedData` | Each file unchanged for at least 30 days |
+| App caches | `~/Library/Caches` | Each direct child folder or file, any age, moved whole (except `CloudKit`, `com.apple.bird`) |
+| App logs | `~/Library/Logs` | Each direct child folder or file, any age, moved whole |
+| Developer caches | Xcode DerivedData, iOS/watchOS DeviceSupport, CoreSimulator Caches, `~/.npm/_cacache`, `~/.cache`, `~/.gradle/caches`, `~/.cargo/registry`, `~/.bun/install/cache`, `~/Library/pnpm/store` | Each direct child, any age, moved whole |
 | Old installers | `~/Downloads` | `.dmg`, `.pkg`, `.mpkg` unchanged for at least 30 days |
 | Large files | Downloads and explicitly added Home folders | At least 10 MB, always requires review |
 | Suspected app leftovers | Recognized user/system Library locations | Exact bundle ID without a detected owning app |
@@ -151,15 +151,15 @@ Drivers, extensions and daemons can require the vendor uninstaller. Complete rem
 5. Select only files you no longer need.
 6. Select **Review & clean**, inspect the captured list and acknowledge the operation.
 7. Inspect Finder Trash. When available, use **Put Back** to restore files.
-8. When certain, empty Trash yourself in Finder.
+8. When certain, select **Empty Trash** and confirm. Finder permanently deletes everything in Trash.
 
-**Moving to Trash does not free space.** The app never empties Trash.
+**Moving to Trash does not free space** until Trash is emptied. The app empties Trash only after a separate confirmation and never automatically.
 APFS clones, compression and allocation affect actual recoverable space.
 
 ## Safety limits
 
-- Ordinary cleanup rejects protected paths, packages, hidden files, aliases, symlinks, hard links and recognized cloud placeholders.
-- A separately verified app bundle is the only directory-removal exception. Arbitrary data directories cannot be selected.
+- Ordinary file cleanup rejects protected paths, packages, hidden files, aliases, symlinks, hard links and recognized cloud placeholders.
+- Whole folders can be selected only as direct children of the fixed cache roots above; each is rechecked for the same path, device and inode before moving. A separately verified app bundle is the only other directory exception. Arbitrary data directories cannot be selected.
 - Known database extensions and common incomplete downloads remain protected.
 - Each operation rechecks scope, ancestry, file type, device/inode, size, mtime and ctime.
 - Changed or inaccessible files stay untouched and require another scan.

@@ -63,9 +63,9 @@ Bộ chọn bị khóa khi có tác vụ hoặc màn hình xem lại/xác nhận
 
 | Nhóm | Phạm vi | Điều kiện |
 |---|---|---|
-| Cache cũ | `~/Library/Caches` | Không sửa đổi ít nhất 14 ngày |
-| Log cũ | `~/Library/Logs` | Không sửa đổi ít nhất 14 ngày |
-| Build Xcode | `~/Library/Developer/Xcode/DerivedData` | Từng tệp không sửa đổi ít nhất 30 ngày |
+| Cache ứng dụng | `~/Library/Caches` | Từng thư mục/tệp con trực tiếp, mọi tuổi, dọn nguyên thư mục (trừ `CloudKit`, `com.apple.bird`) |
+| Log ứng dụng | `~/Library/Logs` | Từng thư mục/tệp con trực tiếp, mọi tuổi, dọn nguyên thư mục |
+| Cache lập trình | Xcode DerivedData, iOS/watchOS DeviceSupport, CoreSimulator Caches, `~/.npm/_cacache`, `~/.cache`, `~/.gradle/caches`, `~/.cargo/registry`, `~/.bun/install/cache`, `~/Library/pnpm/store` | Từng mục con trực tiếp, mọi tuổi, dọn nguyên thư mục |
 | Bộ cài cũ | `~/Downloads` | `.dmg`, `.pkg`, `.mpkg` không sửa đổi ít nhất 30 ngày |
 | Tệp lớn | Downloads và thư mục được thêm | Từ 10 MB, luôn cần bạn tự xem xét |
 | Dữ liệu app còn sót | Các vị trí Library có tên bundle ID rõ ràng | Không thấy app tương ứng; chỉ là nghi vấn |
@@ -142,9 +142,9 @@ App được chuyển trước; nếu thất bại, dữ liệu giữ nguyên. L
 6. Chọn các tệp bạn thực sự không cần.
 7. Bấm **Xem lại & dọn**, đọc danh sách và đánh dấu xác nhận.
 8. Sau khi chuyển, kiểm tra Trash trong Finder. Dùng **Put Back** nếu cần khôi phục.
-9. Khi chắc chắn không cần dữ liệu, tự **Empty Trash** trong Finder.
+9. Khi chắc chắn không cần dữ liệu, bấm **Dọn sạch Trash** và xác nhận. Finder xóa vĩnh viễn mọi thứ trong Trash.
 
-**Chuyển vào Trash chưa giải phóng dung lượng ổ đĩa.** App không tự Empty Trash. Kích thước hiển thị là dung lượng logic, không phải cam kết số byte sẽ thu hồi trên APFS.
+**Chuyển vào Trash chưa giải phóng dung lượng ổ đĩa.** App chỉ dọn sạch Trash sau một bước xác nhận riêng, không bao giờ tự động. Kích thước hiển thị là dung lượng logic, không phải cam kết số byte sẽ thu hồi trên APFS.
 
 Cache có thể chứa dữ liệu offline. Dọn cache có thể yêu cầu tải lại dữ liệu hoặc đăng nhập lại. Dọn DerivedData có thể làm lần build sau chậm hơn. Không chọn hàng loạt chỉ vì tổng dung lượng lớn.
 
@@ -153,7 +153,7 @@ Cache có thể chứa dữ liệu offline. Dọn cache có thể yêu cầu t�
 - Không dùng `sudo` và không cho dọn `/System`, `/Library` hoặc dữ liệu người dùng khác.
 - Application Support trong Home chỉ được dọn từng tệp nếu khớp chính sách nghi còn sót hoặc dữ liệu liên quan của app đang gỡ, và được xác nhận.
 - Containers và launch agents chỉ xem. Không đọc Keychains.
-- Dọn tệp thông thường không dọn symlink, hard link, mục ẩn, alias hoặc package. Gỡ ứng dụng là ngoại lệ riêng cho bundle `.app` đã kiểm tra; không mở quyền xóa thư mục dữ liệu bất kỳ.
+- Dọn tệp thông thường không dọn symlink, hard link, mục ẩn, alias hoặc package. Thư mục chỉ được chọn nguyên khối khi là con trực tiếp của các vùng cache cố định ở trên, và được kiểm tra lại đường dẫn, device, inode trước khi chuyển. Gỡ ứng dụng là ngoại lệ còn lại cho bundle `.app` đã kiểm tra; không mở quyền xóa thư mục dữ liệu bất kỳ.
 - Bỏ qua tệp cloud mà macOS nhận diện và placeholder dataless. Không chủ động tải chúng xuống.
 - Không dọn database nhận diện qua đuôi `.db`, `.sqlite`, `.sqlite3`, kèm journal/WAL/SHM, hoặc tệp tải dở thông dụng.
 - Trước mỗi thao tác Trash, kiểm tra lại phạm vi, đường dẫn, loại tệp, device/inode, kích thước, mtime và ctime.

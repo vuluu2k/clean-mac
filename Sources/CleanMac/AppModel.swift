@@ -18,7 +18,7 @@ struct ApplicationRemovalConfirmation: Identifiable {
 
 @MainActor
 final class AppModel: ObservableObject {
-    enum Phase { case idle, scanning, cleaning, scanningApplications, reviewingApplication, uninstalling }
+    enum Phase { case idle, scanning, cleaning, emptyingTrash, scanningApplications, reviewingApplication, uninstalling }
     enum Page { case cleaner, applications }
     enum ApplicationFilter { case all, removable, keep }
 
@@ -51,6 +51,9 @@ final class AppModel: ObservableObject {
     @Published var alertMessage: String?
     @Published var showIssues = false
     @Published var showUpdates = false
+    @Published var confirmEmptyTrash = false
+    private var emptyTrashRequested = false
+    @Published private(set) var trashEmptied = false
     let updates: AppUpdates
     private var worker: Task<Void, Never>?
     private var activeScanID: UUID?
@@ -60,6 +63,7 @@ final class AppModel: ObservableObject {
     private let isApplicationRunning: @Sendable (InstalledApplication) -> Bool
     private let registeredApplicationURL: @Sendable (String) -> URL?
     private let trashOperation: @Sendable (URL) throws -> Void
+    private let emptyTrashOperation: @Sendable () throws -> Void
     private let diskSpaceReader: @Sendable (URL) throws -> DiskSpace
 
     init(home: URL = FileManager.default.homeDirectoryForCurrentUser,
@@ -69,7 +73,8 @@ final class AppModel: ObservableObject {
          isRegistered: @escaping @Sendable (String) -> Bool = ApplicationInventory.isRegistered,
          isApplicationRunning: @escaping @Sendable (InstalledApplication) -> Bool = ApplicationUninstaller.running,
          registeredApplicationURL: @escaping @Sendable (String) -> URL? = ApplicationUninstaller.registration,
-         trashOperation: @escaping @Sendable (URL) throws -> Void = { try FileManager().trashItem(at: $0, resultingItemURL: nil) }) {
+         trashOperation: @escaping @Sendable (URL) throws -> Void = { try FileManager().trashItem(at: $0, resultingItemURL: nil) },
+         emptyTrashOperation: @escaping @Sendable () throws -> Void = CleanupService.emptyTrash) {
         self.diskSpaceReader = diskSpaceReader
         self.updates = updates ?? AppUpdates()
         self.home = home.resolvingSymlinksInPath().standardizedFileURL
@@ -78,10 +83,11 @@ final class AppModel: ObservableObject {
         self.isApplicationRunning = isApplicationRunning
         self.registeredApplicationURL = registeredApplicationURL
         self.trashOperation = trashOperation
+        self.emptyTrashOperation = emptyTrashOperation
     }
 
     var busy: Bool { phase != .idle }
-    var hasOpenReview: Bool { confirmation != nil || applicationPlan != nil || applicationConfirmation != nil || showUpdates }
+    var hasOpenReview: Bool { confirmation != nil || applicationPlan != nil || applicationConfirmation != nil || showUpdates || confirmEmptyTrash }
     var applicationUninstaller: ApplicationUninstaller {
         ApplicationUninstaller(policy: policy, systemRoot: systemRoot, isRunning: isApplicationRunning, registeredURL: registeredApplicationURL)
     }
@@ -126,6 +132,7 @@ final class AppModel: ObservableObject {
         hasScanned = false
         progress = nil
         cleanupReport = nil
+        trashEmptied = false
         let policy = policy
         let mode = scanMode
         let scanID = UUID()
@@ -220,6 +227,39 @@ final class AppModel: ObservableObject {
         report.items.removeAll { moved.contains($0.id) }
         selectedIDs.removeAll()
         cleanupReport = result
+        trashEmptied = false
+        phase = .idle
+        worker = nil
+        await refreshDisk()
+    }
+
+    func requestEmptyTrash() {
+        guard !busy, !hasOpenReview else { return }
+        emptyTrashRequested = true
+        confirmEmptyTrash = true
+    }
+
+    func cancelEmptyTrash() { emptyTrashRequested = false; confirmEmptyTrash = false }
+
+    /// Runs only after requestEmptyTrash() opened the confirmation; permanent deletion needs that proof.
+    func emptyTrash() {
+        guard emptyTrashRequested, !busy, confirmation == nil, applicationPlan == nil,
+              applicationConfirmation == nil, !showUpdates else { return }
+        emptyTrashRequested = false
+        confirmEmptyTrash = false
+        phase = .emptyingTrash
+        let operation = emptyTrashOperation
+        worker = Task.detached(priority: .utility) { [weak self] in
+            let result = Result { try operation() }
+            await self?.finishEmptyTrash(result)
+        }
+    }
+
+    private func finishEmptyTrash(_ result: Result<Void, Error>) async {
+        switch result {
+        case .success: trashEmptied = true
+        case .failure(let error): alertMessage = "\(L10n.text("Không dọn sạch được Trash. Hãy cho phép clean-mac điều khiển Finder trong System Settings → Privacy & Security → Automation."))\n\(error.localizedDescription)"
+        }
         phase = .idle
         worker = nil
         await refreshDisk()
@@ -340,6 +380,7 @@ final class AppModel: ObservableObject {
         selectedIDs.removeAll()
         hasScanned = false
         cleanupReport = nil
+        trashEmptied = false
     }
 }
 

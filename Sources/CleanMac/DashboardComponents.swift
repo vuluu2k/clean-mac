@@ -112,7 +112,7 @@ struct ConfirmationView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Label("Xem lại trước khi dọn", systemImage: "trash").font(.title2.bold())
-            Text("\(confirmation.items.count) tệp · \(bytesText(confirmation.bytes)) dung lượng logic")
+            Text("\(confirmation.items.count) mục · \(bytesText(confirmation.bytes)) dung lượng logic")
                 .font(.headline)
             Text("Đóng ứng dụng liên quan trước khi dọn cache hoặc build. Tệp cũ và tệp lớn vẫn có thể quan trọng.")
                 .foregroundStyle(.secondary)
@@ -123,14 +123,14 @@ struct ConfirmationView: View {
                     Text(item.reason).font(.system(size: 10)).foregroundStyle(.secondary)
                 }.padding(.vertical, 5)
             }
-            Text("Chuyển vào Trash chưa làm tăng dung lượng trống. App không Empty Trash. Dùng Finder → Put Back để khôi phục khi có thể.")
+            Text("Thư mục cache được chuyển nguyên thư mục. Chuyển vào Trash chưa làm tăng dung lượng trống; bấm Dọn sạch Trash sau khi kiểm tra. Trước đó vẫn có thể dùng Finder → Put Back.")
                 .font(.callout).foregroundStyle(.secondary)
-            Toggle("Tôi đã xem danh sách và chấp nhận chuyển các tệp này vào Trash.", isOn: $acknowledged)
+            Toggle("Tôi đã xem danh sách và chấp nhận chuyển các mục này vào Trash.", isOn: $acknowledged)
                 .font(.callout)
             HStack {
                 Button("Hủy", action: onCancel).keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Chuyển \(confirmation.items.count) tệp vào Trash", action: onConfirm)
+                Button("Chuyển \(confirmation.items.count) mục vào Trash", action: onConfirm)
                     .buttonStyle(.borderedProminent).tint(.accentColor).disabled(!acknowledged)
             }
         }
