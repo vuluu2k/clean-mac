@@ -79,6 +79,7 @@ struct Dashboard: View {
                         }
                     }
                     .padding(30)
+                    .glassScroller()
                 }
                 if model.page == .cleaner { footer }
             }
@@ -165,6 +166,7 @@ struct Dashboard: View {
             }
         }
         .padding(.vertical, 24).padding(.horizontal, 18)
+        .glassScroller(onDark: true)
         }
         .frame(width: 244).frame(maxHeight: .infinity)
         .foregroundStyle(.white)
