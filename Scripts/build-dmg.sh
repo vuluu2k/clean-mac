@@ -35,7 +35,8 @@ swift build -c release --triple "$TRIPLE"
 OTHER_BIN="$(swift build -c release --triple "$TRIPLE" --show-bin-path)"
 lipo -create "$APP/Contents/MacOS/CleanMac" "$OTHER_BIN/CleanMac" -output "$WORK/CleanMac.universal"
 mv "$WORK/CleanMac.universal" "$APP/Contents/MacOS/CleanMac"
-lipo "$APP/Contents/MacOS/CleanMac" -verify_arch arm64 x86_64
+# Newer lipo accepts one architecture per -verify_arch.
+for ARCH in arm64 x86_64; do lipo "$APP/Contents/MacOS/CleanMac" -verify_arch "$ARCH"; done
 codesign --force --sign - "$APP"
 codesign --verify --strict --deep "$APP"
 ln -s /Applications "$STAGE/Applications"
@@ -56,7 +57,7 @@ MOUNTED=1
 [[ "$(readlink "$MOUNT/Applications")" == /Applications ]]
 [[ -f "$MOUNT/INSTALL.md" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$MOUNT/clean-mac.app/Contents/Info.plist")" == "$VERSION" ]]
-lipo "$MOUNT/clean-mac.app/Contents/MacOS/CleanMac" -verify_arch arm64 x86_64
+for ARCH in arm64 x86_64; do lipo "$MOUNT/clean-mac.app/Contents/MacOS/CleanMac" -verify_arch "$ARCH"; done
 codesign --verify --strict --deep "$MOUNT/clean-mac.app"
 hdiutil detach "$MOUNT" >/dev/null
 MOUNTED=0
