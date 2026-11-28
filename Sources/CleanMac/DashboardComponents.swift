@@ -3,13 +3,18 @@ import CleanMacCore
 import SwiftUI
 
 /// Liquid Glass on macOS 26+, the original flat styling on macOS 14–15.
+/// `#if compiler(>=6.2)` keeps older SDKs (no Glass API) building with the flat styling.
 extension View {
     @ViewBuilder func glassCard<S: Shape>(_ shape: S, tint: Color? = nil) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26, *) {
             glassEffect(tint.map { .regular.tint($0) } ?? .regular, in: shape)
         } else {
             background(tint ?? Palette.card, in: shape)
         }
+        #else
+        background(tint ?? Palette.card, in: shape)
+        #endif
     }
 
     func glassCard(_ radius: CGFloat, tint: Color? = nil) -> some View {
@@ -17,20 +22,28 @@ extension View {
     }
 
     @ViewBuilder func glassButton(prominent: Bool = false) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26, *) {
             if prominent { buttonStyle(.glassProminent) } else { buttonStyle(.glass) }
         } else {
             if prominent { buttonStyle(.borderedProminent) } else { buttonStyle(.bordered) }
         }
+        #else
+        if prominent { buttonStyle(.borderedProminent) } else { buttonStyle(.bordered) }
+        #endif
     }
 
     /// Floating, inset glass panel (sidebar/footer) like macOS 26 system chrome.
     @ViewBuilder func floatingGlass(_ radius: CGFloat, tint: Color, fallback: some ShapeStyle) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26, *) {
             glassEffect(.regular.tint(tint), in: RoundedRectangle(cornerRadius: radius, style: .continuous)).padding(10)
         } else {
             background(fallback)
         }
+        #else
+        background(fallback)
+        #endif
     }
 }
 

@@ -16,32 +16,42 @@ struct PrimaryActionButton: View {
     let action: () -> Void
 
     var body: some View {
+        #if compiler(>=6.2)
         if #available(macOS 26, *) {
             Button(action: action) {
                 Label(title, systemImage: symbol).font(.system(size: 12, weight: .semibold))
                     .padding(.horizontal, 8).padding(.vertical, 4).foregroundStyle(Palette.dark)
             }
             .buttonStyle(.glassProminent).tint(Palette.mint).controlSize(.large).disabled(!enabled)
-        } else {
-            Button(action: action) {
-                Label(title, systemImage: symbol).font(.system(size: 12, weight: .semibold))
-                    .padding(.horizontal, 20).padding(.vertical, 12)
-                    .foregroundStyle(enabled ? Palette.dark : Color.secondary)
-                    .background(enabled ? Palette.mint : Color.primary.opacity(0.06), in: Capsule())
-            }
-            .buttonStyle(.plain).disabled(!enabled)
+        } else { flat }
+        #else
+        flat
+        #endif
+    }
+
+    private var flat: some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol).font(.system(size: 12, weight: .semibold))
+                .padding(.horizontal, 20).padding(.vertical, 12)
+                .foregroundStyle(enabled ? Palette.dark : Color.secondary)
+                .background(enabled ? Palette.mint : Color.primary.opacity(0.06), in: Capsule())
         }
+        .buttonStyle(.plain).disabled(!enabled)
     }
 }
 
 struct FooterChrome: ViewModifier {
     func body(content: Content) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26, *) {
             content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .padding(.horizontal, 20).padding(.bottom, 14)
         } else {
             content.background(Palette.card).overlay(alignment: .top) { Divider() }
         }
+        #else
+        content.background(Palette.card).overlay(alignment: .top) { Divider() }
+        #endif
     }
 }
 
