@@ -5,7 +5,7 @@ import Testing
 // Opt-in network check against the published release: CLEAN_MAC_LIVE_UPDATE=1 swift test --filter liveRelease
 @Test(.enabled(if: ProcessInfo.processInfo.environment["CLEAN_MAC_LIVE_UPDATE"] == "1"))
 func liveReleaseInstallsIntoFixture() async throws {
-    let version = ProcessInfo.processInfo.environment["CLEAN_MAC_LIVE_VERSION"] ?? "0.5.0"
+    let version = ProcessInfo.processInfo.environment["CLEAN_MAC_LIVE_VERSION"] ?? "0.5.1"
     let root = FileManager.default.temporaryDirectory.appendingPathComponent("clean-mac-live-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: root) }
     let target = root.appendingPathComponent("Applications/clean-mac.app")

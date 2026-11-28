@@ -10,7 +10,7 @@ Optional update check (off by default) reads public release metadata from GitHub
 
 ## Download
 
-[Download Universal DMG — v0.5.0](https://github.com/vuluu2k/clean-mac/releases/download/v0.5.0/clean-mac-0.5.0-universal.dmg) · [SHA256SUMS](https://github.com/vuluu2k/clean-mac/releases/download/v0.5.0/SHA256SUMS)
+[Download Universal DMG — v0.5.1](https://github.com/vuluu2k/clean-mac/releases/download/v0.5.1/clean-mac-0.5.1-universal.dmg) · [SHA256SUMS](https://github.com/vuluu2k/clean-mac/releases/download/v0.5.1/SHA256SUMS)
 
 The app includes Apple silicon and Intel code for macOS 14+. Intel hardware still needs manual verification.
 **This download is ad-hoc signed, not Developer ID signed or notarized. macOS can block it.**
@@ -46,8 +46,9 @@ Existing results, filters and file selections stay intact. No restart or new sca
 Language changes are disabled during an operation or an open review/confirmation.
 System permission dialogs, native errors and disk-size formatting can follow macOS language or region settings.
 
-## Features in 0.5.0
+## Features in 0.5.1
 
+- **Slim mint scroll bars:** a thin glass capsule in the app accent that widens on hover; every knob pixel is at least 7:1 (WCAG AAA) against its background.
 - **Deep cache cleanup:** each folder in `~/Library/Caches`, `~/Library/Logs` and developer caches (Xcode, Simulator, npm, pip/`~/.cache`, Gradle, Cargo, Bun, pnpm) is one item of any age, moved to Trash whole after a path, device and inode recheck.
 - **Empty Trash** in the app, through Finder, only after a separate confirmation that names the permanent loss.
 - Real disk capacity, background scans, progress, cancellation and bounded live previews.

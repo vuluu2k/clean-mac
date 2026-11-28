@@ -9,7 +9,7 @@ Kiểm tra cập nhật (mặc định tắt) chỉ đọc phiên bản công kh
 
 ## Tải bản dựng sẵn
 
-[Tải DMG Universal — v0.5.0](https://github.com/vuluu2k/clean-mac/releases/download/v0.5.0/clean-mac-0.5.0-universal.dmg) · [SHA256SUMS](https://github.com/vuluu2k/clean-mac/releases/download/v0.5.0/SHA256SUMS)
+[Tải DMG Universal — v0.5.1](https://github.com/vuluu2k/clean-mac/releases/download/v0.5.1/clean-mac-0.5.1-universal.dmg) · [SHA256SUMS](https://github.com/vuluu2k/clean-mac/releases/download/v0.5.1/SHA256SUMS)
 
 App chứa mã Apple silicon và Intel cho macOS 14+. Phần cứng Intel vẫn cần kiểm tra thủ công.
 **Bản này ký ad-hoc, chưa ký Developer ID hoặc notarize. macOS có thể chặn.** Hãy đọc [hướng dẫn cài và bảo mật](INSTALL.md) trước khi mở DMG. Bạn vẫn có thể tự build từ mã nguồn.
@@ -40,8 +40,9 @@ Chọn **Tiếng Việt** hoặc **English** ở đầu thanh bên, cạnh biể
 
 Bộ chọn bị khóa khi có tác vụ hoặc màn hình xem lại/xác nhận. Hộp thoại quyền, lỗi gốc của hệ thống và định dạng dung lượng có thể theo ngôn ngữ/vùng của macOS.
 
-## Có gì trong v0.5.0
+## Có gì trong v0.5.1
 
+- **Thanh cuộn mint mảnh:** con trượt glass dạng viên thuốc theo màu nhấn của app, phình ra khi rê chuột; mọi điểm ảnh đạt tương phản từ 7:1 (WCAG AAA).
 - **Dọn cache sâu:** mỗi thư mục trong `~/Library/Caches`, `~/Library/Logs` và cache lập trình (Xcode, Simulator, npm, pip/`~/.cache`, Gradle, Cargo, Bun, pnpm) là một mục, không xét tuổi, chuyển nguyên thư mục vào Trash sau khi kiểm tra lại đường dẫn, device và inode.
 - **Dọn sạch Trash** ngay trong app qua Finder, chỉ sau bước xác nhận riêng nêu rõ sẽ xóa vĩnh viễn.
 - Thông báo cập nhật: tự bấm kiểm tra hoặc bật kiểm tra mỗi ngày khi mở app qua GitHub Releases.
