@@ -25,7 +25,7 @@ extension Dashboard {
                         .font(.system(size: 10)).foregroundStyle(.orange)
                 }
             }
-            .padding(15).background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
+            .padding(15).glassCard(12)
         }
     }
 
@@ -59,7 +59,7 @@ extension Dashboard {
                         }.font(.system(size: 11)).padding(12)
                     }
                 }
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
+                .glassCard(12)
                 if model.report.folderSummaryLimited {
                     Text("Đã chạm giới hạn chi tiết thư mục (8 cấp / 50.000 mục). Lượt duyệt tệp vẫn tiếp tục; các thư mục cha đã theo dõi vẫn được cộng dung lượng.")
                         .font(.system(size: 10)).foregroundStyle(.orange)

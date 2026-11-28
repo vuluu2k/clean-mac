@@ -8,6 +8,43 @@ enum Palette {
     static let card = Color(nsColor: .controlBackgroundColor)
 }
 
+/// Mint call-to-action: prominent Liquid Glass on macOS 26+, the original mint capsule before.
+struct PrimaryActionButton: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    var enabled = true
+    let action: () -> Void
+
+    var body: some View {
+        if #available(macOS 26, *) {
+            Button(action: action) {
+                Label(title, systemImage: symbol).font(.system(size: 12, weight: .semibold))
+                    .padding(.horizontal, 8).padding(.vertical, 4).foregroundStyle(Palette.dark)
+            }
+            .buttonStyle(.glassProminent).tint(Palette.mint).controlSize(.large).disabled(!enabled)
+        } else {
+            Button(action: action) {
+                Label(title, systemImage: symbol).font(.system(size: 12, weight: .semibold))
+                    .padding(.horizontal, 20).padding(.vertical, 12)
+                    .foregroundStyle(enabled ? Palette.dark : Color.secondary)
+                    .background(enabled ? Palette.mint : Color.primary.opacity(0.06), in: Capsule())
+            }
+            .buttonStyle(.plain).disabled(!enabled)
+        }
+    }
+}
+
+struct FooterChrome: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26, *) {
+            content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .padding(.horizontal, 20).padding(.bottom, 14)
+        } else {
+            content.background(Palette.card).overlay(alignment: .top) { Divider() }
+        }
+    }
+}
+
 struct Dashboard: View {
     @ObservedObject var model: AppModel
 
@@ -91,7 +128,7 @@ struct Dashboard: View {
             Divider().overlay(.white.opacity(0.08))
             VStack(alignment: .leading, spacing: 12) {
                 Text("PHẠM VI QUÉT").font(.system(size: 9, weight: .semibold)).tracking(1.4).foregroundStyle(.white.opacity(0.45))
-                Label(model.scanMode == .deep ? "Ổ khởi động /" : "Cache · Logs · Xcode", systemImage: "folder").font(.system(size: 11))
+                Label(model.scanMode == .deep ? "Ổ khởi động /" : "Cache · Logs · Dev", systemImage: "folder").font(.system(size: 11))
                 Label(model.scanMode == .deep ? "Library · Ứng dụng · Tệp lớn" : "Downloads", systemImage: "arrow.down.circle").font(.system(size: 11))
                 ForEach(model.reviewFolders, id: \.path) { folder in
                     HStack {
@@ -121,7 +158,8 @@ struct Dashboard: View {
         }
         .frame(width: 244).frame(maxHeight: .infinity)
         .foregroundStyle(.white)
-        .background(LinearGradient(colors: [Palette.dark, Color(red: 0.04, green: 0.09, blue: 0.10)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .floatingGlass(22, tint: Palette.dark.opacity(0.88),
+            fallback: LinearGradient(colors: [Palette.dark, Color(red: 0.04, green: 0.09, blue: 0.10)], startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 
     private func navigationRow(title: String, symbol: String, category: CleanupCategory?) -> some View {
@@ -158,7 +196,7 @@ struct Dashboard: View {
                         Text(category.title).font(.system(size: 10)).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading).padding(15)
-                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 13))
+                    .glassCard(13)
                     .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(model.category == category ? Palette.mint : Color.primary.opacity(0.05), lineWidth: model.category == category ? 2 : 1))
                     .contentShape(Rectangle())
                 }
@@ -204,7 +242,7 @@ struct Dashboard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(13)
-        .background(color.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+        .glassCard(10, tint: color.opacity(0.1))
     }
 
     private var results: some View {
@@ -221,7 +259,7 @@ struct Dashboard: View {
                     TextField("Tìm tên hoặc đường dẫn", text: $model.query).textFieldStyle(.plain)
                 }
                 .font(.system(size: 11)).padding(9).frame(width: 220)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 8))
+                .glassCard(8)
             }
             if let category = model.category {
                 Text(category.reason).font(.system(size: 11)).foregroundStyle(.secondary)
@@ -242,7 +280,7 @@ struct Dashboard: View {
                         Divider().padding(.leading, 46)
                     }
                 }
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
+                .glassCard(12)
             }
         }
     }
@@ -257,7 +295,7 @@ struct Dashboard: View {
                 .font(.system(size: 11)).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .padding(30).frame(maxWidth: .infinity, minHeight: 170)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 13))
+        .glassCard(13)
     }
 
     private func fileRow(_ item: ScanItem) -> some View {
@@ -310,18 +348,13 @@ struct Dashboard: View {
             Button(action: model.requestEmptyTrash) {
                 Label("Dọn sạch Trash", systemImage: "trash.slash").font(.system(size: 12, weight: .semibold))
             }
-            .buttonStyle(.bordered).controlSize(.large).disabled(model.busy || model.hasOpenReview)
+            .glassButton().controlSize(.large).disabled(model.busy || model.hasOpenReview)
             .help(L10n.text("Xóa vĩnh viễn mọi thứ trong Trash qua Finder để lấy lại dung lượng."))
-            Button(action: model.prepareCleanup) {
-                Label("Xem lại & dọn", systemImage: "trash").font(.system(size: 12, weight: .semibold))
-                    .padding(.horizontal, 20).padding(.vertical, 12)
-                    .foregroundStyle(model.selectedItems.isEmpty ? Color.secondary : Palette.dark)
-                    .background(model.selectedItems.isEmpty ? Color.primary.opacity(0.06) : Palette.mint, in: Capsule())
-            }
-            .buttonStyle(.plain).disabled(model.busy || model.selectedItems.isEmpty)
+            PrimaryActionButton(title: "Xem lại & dọn", symbol: "trash", enabled: !model.busy && !model.selectedItems.isEmpty,
+                action: model.prepareCleanup)
         }
         .padding(.horizontal, 30).padding(.vertical, 18)
-        .background(Palette.card).overlay(alignment: .top) { Divider() }
+        .modifier(FooterChrome())
     }
 
     private var issuesSheet: some View {

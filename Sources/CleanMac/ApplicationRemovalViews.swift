@@ -76,7 +76,7 @@ struct ApplicationReviewView: View {
                 if model.phase == .uninstalling { ProgressView().controlSize(.small) }
                 Spacer()
                 Button("Xem lại & gỡ ứng dụng", action: model.prepareApplicationRemoval)
-                    .buttonStyle(.borderedProminent).disabled(model.busy || !plan.canRemoveApplication)
+                    .glassButton(prominent: true).disabled(model.busy || !plan.canRemoveApplication)
             }
         }
         .padding(24).frame(width: 900, height: 740)
@@ -120,7 +120,7 @@ struct ApplicationRemovalConfirmationView: View {
             HStack {
                 Button("Hủy", action: onCancel).keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Gỡ và chuyển vào Trash", action: onConfirm).buttonStyle(.borderedProminent).disabled(!acknowledged)
+                Button("Gỡ và chuyển vào Trash", action: onConfirm).glassButton(prominent: true).disabled(!acknowledged)
             }
         }.padding(25).frame(width: 760, height: 590).interactiveDismissDisabled()
     }

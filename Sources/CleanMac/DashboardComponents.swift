@@ -2,6 +2,38 @@ import AppKit
 import CleanMacCore
 import SwiftUI
 
+/// Liquid Glass on macOS 26+, the original flat styling on macOS 14–15.
+extension View {
+    @ViewBuilder func glassCard<S: Shape>(_ shape: S, tint: Color? = nil) -> some View {
+        if #available(macOS 26, *) {
+            glassEffect(tint.map { .regular.tint($0) } ?? .regular, in: shape)
+        } else {
+            background(tint ?? Palette.card, in: shape)
+        }
+    }
+
+    func glassCard(_ radius: CGFloat, tint: Color? = nil) -> some View {
+        glassCard(RoundedRectangle(cornerRadius: radius, style: .continuous), tint: tint)
+    }
+
+    @ViewBuilder func glassButton(prominent: Bool = false) -> some View {
+        if #available(macOS 26, *) {
+            if prominent { buttonStyle(.glassProminent) } else { buttonStyle(.glass) }
+        } else {
+            if prominent { buttonStyle(.borderedProminent) } else { buttonStyle(.bordered) }
+        }
+    }
+
+    /// Floating, inset glass panel (sidebar/footer) like macOS 26 system chrome.
+    @ViewBuilder func floatingGlass(_ radius: CGFloat, tint: Color, fallback: some ShapeStyle) -> some View {
+        if #available(macOS 26, *) {
+            glassEffect(.regular.tint(tint), in: RoundedRectangle(cornerRadius: radius, style: .continuous)).padding(10)
+        } else {
+            background(fallback)
+        }
+    }
+}
+
 extension Dashboard {
     var header: some View {
         HStack(alignment: .center) {
@@ -13,7 +45,7 @@ extension Dashboard {
             Label("100% CỤC BỘ", systemImage: "checkmark.shield.fill")
                 .font(.system(size: 9, weight: .semibold)).tracking(0.8)
                 .foregroundStyle(.secondary).padding(10)
-                .background(Palette.card, in: Capsule())
+                .glassCard(Capsule())
         }
     }
 
@@ -42,20 +74,16 @@ extension Dashboard {
                 Text(model.hasVisibleResults ? bytesText(model.scanMode == .deep ? model.report.scannedBytes : model.report.bytes) : model.phase == .scanning ? L10n.text("Đang phân tích…") : L10n.text("Một chiếc Mac gọn hơn."))
                     .font(.system(size: model.hasVisibleResults ? 43 : 28, weight: .medium, design: .rounded)).foregroundStyle(.white)
                     .contentTransition(.numericText())
-                Text(model.hasVisibleResults ? "\(model.report.items.count) tệp đang hiển thị · \(bytesText(model.report.cleanupBytes)) khớp phạm vi dọn. Dung lượng đã ghi nhận không phải dung lượng rác." : model.scanMode == .deep ? "Duyệt ổ khởi động, cộng cả tệp nhỏ vào thư mục.\nBạn quyết định giữ gì, dọn gì." : "Tìm cache cũ, dữ liệu build và tệp lớn.\nBạn quyết định giữ gì, dọn gì.")
+                Text(model.hasVisibleResults ? "\(model.report.items.count) tệp đang hiển thị · \(bytesText(model.report.cleanupBytes)) khớp phạm vi dọn. Dung lượng đã ghi nhận không phải dung lượng rác." : model.scanMode == .deep ? "Duyệt ổ khởi động, cộng cả tệp nhỏ vào thư mục.\nBạn quyết định giữ gì, dọn gì." : "Tìm cache, dữ liệu build và tệp lớn.\nBạn quyết định giữ gì, dọn gì.")
                     .font(.system(size: 12)).foregroundStyle(.white.opacity(0.65)).lineSpacing(4)
                 HStack(spacing: 14) {
-                    Button(action: model.scan) {
-                        Label(model.hasScanned ? "Quét lại" : model.scanMode == .deep ? "Quét sâu toàn ổ" : "Quét thông minh", systemImage: "sparkle.magnifyingglass")
-                            .font(.system(size: 12, weight: .semibold)).padding(.horizontal, 16).padding(.vertical, 11)
-                            .foregroundStyle(Palette.dark).background(Palette.mint, in: Capsule())
-                    }
-                    .buttonStyle(.plain).disabled(model.busy)
+                    PrimaryActionButton(title: model.hasScanned ? "Quét lại" : model.scanMode == .deep ? "Quét sâu toàn ổ" : "Quét thông minh",
+                        symbol: "sparkle.magnifyingglass", enabled: !model.busy, action: model.scan)
                     if model.phase == .scanning {
                         ProgressView().controlSize(.small).tint(Palette.mint)
                         Button("Dừng quét", action: model.cancelScan).buttonStyle(.plain).foregroundStyle(.white)
                     } else {
-                        Text("Không xóa vĩnh viễn").font(.system(size: 10)).foregroundStyle(.white.opacity(0.5))
+                        Text("Vào Trash trước, chỉ xóa hẳn khi bạn xác nhận").font(.system(size: 10)).foregroundStyle(.white.opacity(0.5))
                     }
                 }
                 if let progress = model.progress {
@@ -131,7 +159,7 @@ struct ConfirmationView: View {
                 Button("Hủy", action: onCancel).keyboardShortcut(.cancelAction)
                 Spacer()
                 Button("Chuyển \(confirmation.items.count) mục vào Trash", action: onConfirm)
-                    .buttonStyle(.borderedProminent).tint(.accentColor).disabled(!acknowledged)
+                    .glassButton(prominent: true).tint(.accentColor).disabled(!acknowledged)
             }
         }
         .padding(26).frame(width: 700, height: 580)
