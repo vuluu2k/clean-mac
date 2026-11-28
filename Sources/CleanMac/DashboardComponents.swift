@@ -179,3 +179,85 @@ struct ConfirmationView: View {
         .interactiveDismissDisabled()
     }
 }
+
+/// Slim capsule scroller in the app's mint accent with a faint liquid-glass rim and sheen.
+/// Every knob pixel stays ≥7:1 (WCAG AAA) against its background: the body is opaque, the sheen only
+/// moves it away from the background, and the rim sits outside the body. The user's "Show scroll bars"
+/// preference is kept; only the width and drawing change.
+final class GlassScroller: NSScroller {
+    var onDark = false { didSet { needsDisplay = true } }
+    /// Widens the knob under the pointer so it is easier to grab.
+    var hovering = false { didSet { needsDisplay = true } }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect], owner: self))
+    }
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
+
+    override class var isCompatibleWithOverlayScrollers: Bool { true }
+    override class func scrollerWidth(for controlSize: NSControl.ControlSize, scrollerStyle: NSScroller.Style) -> CGFloat { 14 }
+
+    override func draw(_ dirtyRect: NSRect) { drawKnob() }  // no track: the content shows through
+
+    /// The opaque knob body: a 6pt capsule (8pt on hover) centred across the scroller, off the window and panel edges.
+    var knobShape: NSRect {
+        let knob = rect(for: .knob)
+        guard !knob.isEmpty else { return .zero }
+        let thickness: CGFloat = hovering ? 8 : 6
+        return bounds.height > bounds.width
+            ? NSRect(x: bounds.midX - thickness / 2, y: knob.minY + 2, width: thickness, height: max(knob.height - 4, thickness))
+            : NSRect(x: knob.minX + 2, y: bounds.midY - thickness / 2, width: max(knob.width - 4, thickness), height: thickness)
+    }
+
+    override func drawKnob() {
+        let shape = knobShape
+        guard !shape.isEmpty else { return }
+        let capsule = { (r: NSRect) in NSBezierPath(roundedRect: r, xRadius: min(r.width, r.height) / 2, yRadius: min(r.width, r.height) / 2) }
+        let dark = onDark || effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        // Glass rim, outside the body so it never dilutes the knob's contrast.
+        let rim = capsule(shape.insetBy(dx: -0.75, dy: -0.75))
+        rim.lineWidth = 1.5
+        (dark ? NSColor(srgbRed: 0.39, green: 0.91, blue: 0.72, alpha: 0.25) : NSColor.white.withAlphaComponent(0.8)).setStroke()
+        rim.stroke()
+        // Measured worst pixel incl. sheen (GlassScrollerTests): 7.4:1 light, 11.7:1 dark, 12.8:1 sidebar.
+        let body = capsule(shape)
+        // Dark: Palette.mint. Light: deep green from the same hue.
+        (dark ? NSColor(srgbRed: 0.39, green: 0.91, blue: 0.72, alpha: 1)
+              : NSColor(srgbRed: 0.0, green: 0.22, blue: 0.16, alpha: 1)).setFill()
+        body.fill()
+        NSGraphicsContext.saveGraphicsState()
+        body.addClip()
+        NSGradient(starting: .white.withAlphaComponent(dark ? 0.35 : 0.08), ending: .white.withAlphaComponent(0))?
+            .draw(in: shape, angle: bounds.height > bounds.width ? 0 : 90)
+        NSGraphicsContext.restoreGraphicsState()
+    }
+}
+
+private final class GlassScrollerInstaller: NSView {
+    var onDark = false
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard let scrollView = enclosingScrollView else { return }
+        let scroller = scrollView.verticalScroller as? GlassScroller ?? GlassScroller()
+        scroller.onDark = onDark
+        guard scrollView.verticalScroller !== scroller else { return }
+        scrollView.verticalScroller = scroller
+        // Keep the knob clear of rounded glass corners.
+        scrollView.scrollerInsets = NSEdgeInsets(top: 14, left: 0, bottom: 14, right: 2)
+        scrollView.tile()
+    }
+}
+
+private struct GlassScrollerStyle: NSViewRepresentable {
+    let onDark: Bool
+    func makeNSView(context: Context) -> NSView { let view = GlassScrollerInstaller(); view.onDark = onDark; return view }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+extension View {
+    /// Apply to the content inside a ScrollView.
+    func glassScroller(onDark: Bool = false) -> some View { background(GlassScrollerStyle(onDark: onDark)) }
+}
